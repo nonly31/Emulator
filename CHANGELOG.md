@@ -21,7 +21,7 @@ Baseline client: `0.751.0.7511602` (`version-c1f9d027352b4852`).
   128-entry recent event ring. Counters, histogram and ring are in
   `include/raknet_tap.hpp` / `src/raknet_tap.cpp`; the watchdog logs a single
   `tap:` summary trace after the first parsed app packet.
-- **Telemetry ABI v3**: `orion::emu_api` version bumped to 3, `Telemetry`
+- **Telemetry ABI v3**: `pollery::emu_api` version bumped to 3, `Telemetry`
   schema 6 appends `tap_*` summary fields, and `Api` appends `tap_recent` /
   `tap_histogram`. `api_telemetry` now copies only the caller's size prefix so
   older schema-5 modules keep reading valid leading fields.
@@ -299,7 +299,7 @@ Baseline client: `0.751.0.7511602` (`version-c1f9d027352b4852`).
   `+0x630`, guard bits 28..30). Snapshots now include `ScriptContext`, both raw
   Luau flag words, combined guard mask, `state_mode`, session GUID, place ID,
   and Heartbeat job diagnostics (job pointer, sequence, interval, last tick).
-  Added the colorized `Orion // Runtime Monitor` console dashboard with live
+  Added the colorized `Pollery // Runtime Monitor` console dashboard with live
   Luau guard indicators, module/status rows, `R` refresh, and `S` save-status
   controls.
 - **Credits**: README now credits Nil (`nildadev`), angek (`angek0870`),

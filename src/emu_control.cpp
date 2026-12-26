@@ -24,8 +24,8 @@ uint32_t clamp_u32(uint64_t v) {
     return v > 0xFFFFFFFFu ? 0xFFFFFFFFu : static_cast<uint32_t>(v);
 }
 
-const orion::emu_api::FlagInfo* find_flag(const char* name) {
-    const orion::emu_api::FlagInfo* table = config::flag_table();
+const pollery::emu_api::FlagInfo* find_flag(const char* name) {
+    const pollery::emu_api::FlagInfo* table = config::flag_table();
     const size_t count = config::flag_count();
     for (size_t i = 0; i < count; ++i) {
         if (table[i].name && std::strcmp(table[i].name, name) == 0) return &table[i];
@@ -34,24 +34,24 @@ const orion::emu_api::FlagInfo* find_flag(const char* name) {
 }
 
 int api_flag_get(const char* name) {
-    if (!name) return orion::emu_api::FLAG_UNKNOWN;
-    const orion::emu_api::FlagInfo* flag = find_flag(name);
-    if (!flag) return orion::emu_api::FLAG_UNKNOWN;
+    if (!name) return pollery::emu_api::FLAG_UNKNOWN;
+    const pollery::emu_api::FlagInfo* flag = find_flag(name);
+    if (!flag) return pollery::emu_api::FLAG_UNKNOWN;
     return config::flag_get(flag->mask) ? 1 : 0;
 }
 
 int api_flag_set(const char* name, int value) {
-    if (!name) return orion::emu_api::FLAG_UNKNOWN;
-    const orion::emu_api::FlagInfo* flag = find_flag(name);
-    if (!flag) return orion::emu_api::FLAG_UNKNOWN;
+    if (!name) return pollery::emu_api::FLAG_UNKNOWN;
+    const pollery::emu_api::FlagInfo* flag = find_flag(name);
+    if (!flag) return pollery::emu_api::FLAG_UNKNOWN;
 
     const bool on = value != 0;
     config::flag_assign(flag->mask, on);
     if (std::strcmp(flag->name, K_CONSOLE_FLAG) == 0) {
         detlog::console_request(on ? 1 : 0);
     }
-    return flag->effect == orion::emu_api::Effect::NextAttach ? orion::emu_api::FLAG_NEXT_ATTACH
-                                                             : orion::emu_api::FLAG_LIVE;
+    return flag->effect == pollery::emu_api::Effect::NextAttach ? pollery::emu_api::FLAG_NEXT_ATTACH
+                                                             : pollery::emu_api::FLAG_LIVE;
 }
 
 uint32_t api_seed() {
@@ -75,11 +75,11 @@ const char* api_module_status() {
     return detlog::module_status();
 }
 
-int api_telemetry(orion::emu_api::Telemetry* out) {
+int api_telemetry(pollery::emu_api::Telemetry* out) {
     if (!out || out->size < 8) return 0;
     const uint32_t caller_size = out->size;
-    orion::emu_api::Telemetry t{};
-    t.size = static_cast<uint32_t>(sizeof(orion::emu_api::Telemetry));
+    pollery::emu_api::Telemetry t{};
+    t.size = static_cast<uint32_t>(sizeof(pollery::emu_api::Telemetry));
     t.schema = 6;
     t.uptime_ms = detlog::boot_ms();
 
@@ -187,14 +187,14 @@ int api_telemetry(orion::emu_api::Telemetry* out) {
     return 1;
 }
 
-uint32_t api_recent_events(orion::emu_api::TelemetryEvent* out, uint32_t cap) {
+uint32_t api_recent_events(pollery::emu_api::TelemetryEvent* out, uint32_t cap) {
     if (!out || cap == 0) return 0;
     constexpr uint32_t MAX_BATCH = 64;
     if (cap > MAX_BATCH) cap = MAX_BATCH;
     detlog::DetEvent evs[MAX_BATCH]{};
     const uint32_t n = detlog::recent_events(evs, cap);
     for (uint32_t i = 0; i < n; ++i) {
-        orion::emu_api::TelemetryEvent& dst = out[i];
+        pollery::emu_api::TelemetryEvent& dst = out[i];
         std::memset(&dst, 0, sizeof(dst));
         dst.tick = evs[i].tick;
         dst.caller = evs[i].caller;
@@ -211,7 +211,7 @@ uint32_t api_recent_events(orion::emu_api::TelemetryEvent* out, uint32_t cap) {
     return n;
 }
 
-uint32_t api_recent_events_filter(uint32_t source_mask, uint32_t kind, orion::emu_api::TelemetryEvent* out,
+uint32_t api_recent_events_filter(uint32_t source_mask, uint32_t kind, pollery::emu_api::TelemetryEvent* out,
                                   uint32_t cap) {
     if (!out || cap == 0) return 0;
     constexpr uint32_t MAX_BATCH = 64;
@@ -220,7 +220,7 @@ uint32_t api_recent_events_filter(uint32_t source_mask, uint32_t kind, orion::em
     detlog::DetEvent evs[MAX_BATCH]{};
     const uint32_t n = detlog::recent_events_filter(evs, cap, source_mask, k);
     for (uint32_t i = 0; i < n; ++i) {
-        orion::emu_api::TelemetryEvent& dst = out[i];
+        pollery::emu_api::TelemetryEvent& dst = out[i];
         std::memset(&dst, 0, sizeof(dst));
         dst.tick = evs[i].tick;
         dst.caller = evs[i].caller;
@@ -237,13 +237,13 @@ uint32_t api_recent_events_filter(uint32_t source_mask, uint32_t kind, orion::em
     return n;
 }
 
-uint32_t api_tap_recent(orion::emu_api::TapEvent* out, uint32_t cap) {
+uint32_t api_tap_recent(pollery::emu_api::TapEvent* out, uint32_t cap) {
     if (!out || cap == 0) return 0;
     if (cap > raknet_tap::RECENT_CAP) cap = raknet_tap::RECENT_CAP;
     raknet_tap::Event evs[raknet_tap::RECENT_CAP]{};
     const uint32_t n = raknet_tap::recent(evs, cap);
     for (uint32_t i = 0; i < n; ++i) {
-        orion::emu_api::TapEvent& dst = out[i];
+        pollery::emu_api::TapEvent& dst = out[i];
         std::memset(&dst, 0, sizeof(dst));
         dst.tick_ms = evs[i].tick_ms;
         dst.seq = evs[i].seq;
@@ -265,9 +265,9 @@ uint32_t api_tap_histogram(uint32_t* out, uint32_t cap) {
     return raknet_tap::app_histogram(out, cap);
 }
 
-orion::emu_api::Api build_api() {
-    orion::emu_api::Api table{};
-    table.version = orion::emu_api::VERSION;
+pollery::emu_api::Api build_api() {
+    pollery::emu_api::Api table{};
+    table.version = pollery::emu_api::VERSION;
     table.flag_count = static_cast<uint32_t>(config::flag_count());
     table.flags = config::flag_table();
     table.flag_get = api_flag_get;
@@ -288,15 +288,15 @@ orion::emu_api::Api build_api() {
 
 } // namespace
 
-const orion::emu_api::Api* api() {
-    static const orion::emu_api::Api kApi = build_api();
+const pollery::emu_api::Api* api() {
+    static const pollery::emu_api::Api kApi = build_api();
     return &kApi;
 }
 
 bool attach(void* module) {
     if (!module) return false;
     HMODULE handle = static_cast<HMODULE>(module);
-    auto fn = reinterpret_cast<orion::emu_api::AttachFn>(GetProcAddress(handle, orion::emu_api::ATTACH_EXPORT));
+    auto fn = reinterpret_cast<pollery::emu_api::AttachFn>(GetProcAddress(handle, pollery::emu_api::ATTACH_EXPORT));
     if (!fn) return false;
     fn(api());
     return true;

@@ -1687,16 +1687,16 @@ void test_stack_spoof() {
 }
 
 void test_telemetry_abi() {
-    const orion::emu_api::Api* info = emu_control::api();
+    const pollery::emu_api::Api* info = emu_control::api();
     CHECK(info != nullptr);
-    CHECK(info->version == orion::emu_api::VERSION && info->version >= 3);
+    CHECK(info->version == pollery::emu_api::VERSION && info->version >= 3);
     CHECK(info->telemetry != nullptr && info->recent_events != nullptr);
     CHECK(info->recent_events_filter != nullptr);
     CHECK(info->tap_recent != nullptr && info->tap_histogram != nullptr);
 
     detlog::det(detlog::DetSource::Emulator, detlog::DetKind::DebugCheck, detlog::DetVerdict::Suspicious,
                 0x1234, 11, 22, 33, 44);
-    orion::emu_api::Telemetry t{};
+    pollery::emu_api::Telemetry t{};
     CHECK(info->telemetry(nullptr) == 0);
     t.size = 4;
     CHECK(info->telemetry(&t) == 0);
@@ -1718,12 +1718,12 @@ void test_telemetry_abi() {
     uint8_t small[8]{};
     uint32_t small_size = sizeof(small);
     std::memcpy(small, &small_size, sizeof(small_size));
-    CHECK(info->telemetry(reinterpret_cast<orion::emu_api::Telemetry*>(small)) == 1);
+    CHECK(info->telemetry(reinterpret_cast<pollery::emu_api::Telemetry*>(small)) == 1);
     uint32_t small_schema = 0;
     std::memcpy(&small_schema, small + 4, sizeof(small_schema));
     CHECK(small_schema == 6);
 
-    orion::emu_api::TapEvent tevs[8]{};
+    pollery::emu_api::TapEvent tevs[8]{};
     CHECK(info->tap_recent(nullptr, 8) == 0);
     CHECK(info->tap_recent(tevs, 0) == 0);
     const uint32_t tn = info->tap_recent(tevs, 8);
@@ -1732,7 +1732,7 @@ void test_telemetry_abi() {
     CHECK(info->tap_histogram(nullptr, 256) == 0);
     CHECK(info->tap_histogram(hist, 256) == 256 && hist[0x83] == 1 && hist[0x9B] == 1);
 
-    orion::emu_api::TelemetryEvent evs[4]{};
+    pollery::emu_api::TelemetryEvent evs[4]{};
     CHECK(info->recent_events(nullptr, 4) == 0);
     const uint32_t n = info->recent_events(evs, 4);
     CHECK(n >= 1 && n <= 4);
@@ -1745,7 +1745,7 @@ void test_telemetry_abi() {
     }
     CHECK(found);
 
-    orion::emu_api::TelemetryEvent filtered[64]{};
+    pollery::emu_api::TelemetryEvent filtered[64]{};
     const uint32_t emu_bit = 1u << static_cast<uint32_t>(detlog::DetSource::Emulator);
     const uint32_t f = info->recent_events_filter(emu_bit, static_cast<uint32_t>(detlog::DetKind::DebugCheck),
                                                   filtered, 64);
@@ -1885,7 +1885,7 @@ void test_multi_instance() {
         CHECK(a1 == a2 && a1 != b1 && a1 != base && a1 != 0);
         CHECK(hwid::active_seed(base) == base);
         uint32_t salt_mask = 0;
-        const orion::emu_api::FlagInfo* ft = config::flag_table();
+        const pollery::emu_api::FlagInfo* ft = config::flag_table();
         for (size_t i = 0; i < config::flag_count(); ++i) {
             if (std::strcmp(ft[i].name, "multi_instance_seed") == 0) salt_mask = ft[i].mask;
         }

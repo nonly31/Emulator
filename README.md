@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="assets/logo-mark.png" width="160" alt="Orion logo">
+  <img src="assets/logo-mark.png" width="160" alt="Pollery logo">
 </p>
 
-<h1 align="center">Orion Emulator</h1>
+<h1 align="center">Pollery Emulator</h1>
 
 <p align="center">
-  Drop-in <code>RobloxPlayerBeta.dll</code> bootstrap, stealth layer and module loader for the Orion executor.
+  Drop-in <code>RobloxPlayerBeta.dll</code> bootstrap, stealth layer and module loader for the Pollery executor.
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
 
 > **Target client:** `0.751.0.7511602` (`version-c1f9d027352b4852`)
 > **Output:** `build/RobloxPlayerBeta.dll`
-> **Repository:** [Orion-Executor/Emulator](https://github.com/Orion-Executor/Emulator)
+> **Repository:** [nonly31/Emulator](https://github.com/nonly31/Emulator)
 
 ---
 
@@ -48,14 +48,14 @@
 
 | Repository | Role |
 | --- | --- |
-| [Orion-Executor/Emulator](https://github.com/Orion-Executor/Emulator) | This repository: `RobloxPlayerBeta.dll` bootstrapper, stealth layer, payload restore and module loader. |
-| [Orion-Executor/Module](https://github.com/Orion-Executor/Module) | The native `Module.dll`: Luau runtime, scripting API, overlay UI, MCP server and diagnostics. |
+| [nonly31/Emulator](https://github.com/nonly31/Emulator) | This repository: `RobloxPlayerBeta.dll` bootstrapper, stealth layer, payload restore and module loader. |
+| [nonly31/Module](https://github.com/nonly31/Module) | The native `Module.dll`: Luau runtime, scripting API, overlay UI, MCP server and diagnostics. |
 
 ---
 
 ## Overview
 
-**Orion Emulator** is a replacement `RobloxPlayerBeta.dll` for the Orion executor. It loads inside the Roblox Windows client process, validates the client image, restores the runtime payload embedded in the DLL, installs the runtime hooks and loads the Orion module.
+**Pollery Emulator** is a replacement `RobloxPlayerBeta.dll` for the Pollery executor. It loads inside the Roblox Windows client process, validates the client image, restores the runtime payload embedded in the DLL, installs the runtime hooks and loads the Pollery module.
 
 The emulator is responsible for:
 
@@ -64,12 +64,12 @@ The emulator is responsible for:
 - Applying the startup patches, TLS hooks, scheduler hooks and compatibility shims.
 - Providing coherent hardware, GPU, monitor, timing and session identity surfaces.
 - Hiding the emulator, module and helper threads from common introspection paths.
-- Loading `Module.dll` (and optional extra modules) and handing over the emulator ABI through `orion_emu_attach`.
+- Loading `Module.dll` (and optional extra modules) and handing over the emulator ABI through `pollery_emu_attach`.
 - Isolating multiple Roblox client instances.
 - Monitoring Luau guard flags and reporting violations.
 - Providing an optional debug console, status snapshot and diagnostic logs.
 
-The emulator exports `run` and loads the module as a hidden image. The module never resolves the emulator through the normal loader; the emulator passes a pointer to its `orion::emu_api::Api` table directly through the `orion_emu_attach` export.
+The emulator exports `run` and loads the module as a hidden image. The module never resolves the emulator through the normal loader; the emulator passes a pointer to its `pollery::emu_api::Api` table directly through the `pollery_emu_attach` export.
 
 ---
 
@@ -99,7 +99,7 @@ The emulator exports `run` and loads the module as a hidden image. The module ne
 - Resolves module paths from `emu.ini` `module_dll` and from sibling `modules/*.dll` files.
 - Supports a comma/semicolon-separated module list, absolute paths and paths relative to the DLL directory.
 - Waits for the configured module files, loads them with `LoadLibraryW` and watches module trust boundaries. Liveness checks probe committed memory through the original `NtQueryVirtualMemory` trampoline so the hidden module's masked mapping is not mistaken for `MEM_FREE`.
-- Calls `orion_emu_attach` with the emulator ABI table (`include/emu_api.hpp`).
+- Calls `pollery_emu_attach` with the emulator ABI table (`include/emu_api.hpp`).
 - Hides loaded modules and helper threads from PEB, loader, process/module enumeration, memory queries and filesystem queries.
 - Supports module status reporting through the emulator API and optional diagnostics.
 
@@ -131,7 +131,7 @@ The emulator exports `run` and loads the module as a hidden image. The module ne
 - Patches live `ScriptContext` guard bits and repairs `state_mode`.
 - Polls at 50 Hz while a context is live (with a place-change grace window) and 4 Hz while idle.
 - Preserves non-guard flag bits.
-- Optional violation monitor mirroring TrulyyGold's Violation Reader, including the colorized `Orion // Runtime Monitor` console dashboard.
+- Optional violation monitor mirroring TrulyyGold's Violation Reader, including the colorized `Pollery // Runtime Monitor` console dashboard.
 
 ---
 
@@ -142,7 +142,7 @@ RobloxPlayerBeta.exe
         │
         │  loads replacement DLL
         ▼
-RobloxPlayerBeta.dll (Orion Emulator) ──────────────────────────────┐
+RobloxPlayerBeta.dll (Pollery Emulator) ──────────────────────────────┐
   ├─ DllMain / image guard / config / init                         │
   ├─ Payload decode + .text/unwind restore                         │
   ├─ TLS, scheduler, entry and anti-detection hooks                │
@@ -150,9 +150,9 @@ RobloxPlayerBeta.dll (Orion Emulator) ──────────────
   ├─ Luau guard watchdog + violation monitor                       │
   ├─ Module loader (LODR thread, hidden modules/threads)           │
   │       │                                                        │
-  │       │  LoadLibraryW + orion_emu_attach(Api*)                  │
+  │       │  LoadLibraryW + pollery_emu_attach(Api*)                  │
   │       ▼                                                        │
-  │   Module.dll (Orion Module)                                    │
+  │   Module.dll (Pollery Module)                                    │
   │      ├─ VM / ScriptContext hooks                               │
   │      ├─ Lua environment and libraries                          │
   │      ├─ Script communication (127.0.0.1:6969)                  │
@@ -167,8 +167,8 @@ Key stages:
 2. `DllMain` stores the module instance, initializes configuration and validates the host image guard.
 3. The embedded zstd payload is decoded, verified and used to restore the client runtime sections.
 4. Runtime hooks, TLS callbacks, guard watchdog and anti-detection layers are installed.
-5. The LODR thread loads the configured module DLLs, hides them, and calls the module's `orion_emu_attach` export.
-6. The Orion module starts its task scheduler hook, environment, communication listener, overlay and optional MCP server.
+5. The LODR thread loads the configured module DLLs, hides them, and calls the module's `pollery_emu_attach` export.
+6. The Pollery module starts its task scheduler hook, environment, communication listener, overlay and optional MCP server.
 
 ---
 
@@ -181,7 +181,7 @@ Key stages:
 - **Python package:** `zstandard` for `retarget.ps1` and tools (`pip install zstandard`)
 - **Payload:** `assets/payload.zst` must match `include/profile.hpp`
 - **Profile:** `include/profile.hpp` is generated by `tools/gen_profile_cpp.py`; do not hand-edit it
-- **Runtime module:** `Module.dll` built from [Orion-Executor/Module](https://github.com/Orion-Executor/Module)
+- **Runtime module:** `Module.dll` built from [nonly31/Module](https://github.com/nonly31/Module)
 
 The MSVC build uses C++20 (`/std:c++20`), `/O2`, `/MT`, `/W4` and links `kernel32.lib`, `user32.lib`, `advapi32.lib`, `bcrypt.lib`, `iphlpapi.lib` and `ws2_32.lib`.
 
@@ -475,16 +475,16 @@ The violation monitor mirrors the TrulyyGold Violation Reader by `@trulyy.gold` 
 - Flags `+0x630`
 - Guard bits `28..30`
 
-Snapshots include the `ScriptContext`, both raw Luau flag words, combined guard mask, `state_mode`, session GUID, place ID and Heartbeat job diagnostics (job pointer, sequence, interval, last tick). Results are reported in the debug console and in the in-memory status snapshot, including the colorized `Orion // Runtime Monitor` dashboard.
+Snapshots include the `ScriptContext`, both raw Luau flag words, combined guard mask, `state_mode`, session GUID, place ID and Heartbeat job diagnostics (job pointer, sequence, interval, last tick). Results are reported in the debug console and in the in-memory status snapshot, including the colorized `Pollery // Runtime Monitor` dashboard.
 
 ---
 
 ## Emulator ABI
 
-`include/emu_api.hpp` defines the control ABI handed to `Module.dll` through `orion_emu_attach`.
+`include/emu_api.hpp` defines the control ABI handed to `Module.dll` through `pollery_emu_attach`.
 
 - ABI version: `3` (appends telemetry queries after the v1 prefix and RakNet tap queries after the v2 fields; existing fields keep their offsets)
-- Attach export: `orion_emu_attach`
+- Attach export: `pollery_emu_attach`
 - The emulator owns one static `Api` instance and passes its pointer immediately after `LoadLibraryW`.
 
 `Api` exposes:
@@ -696,7 +696,7 @@ Do not disable system-wide CFG, Defender or other mitigations as a workaround; o
 | `payload.zst` mismatch | Re-run `retarget.ps1` for the current client build or verify `assets/payload.zst` matches `include/profile.hpp` with `tools/validate.py`. |
 | `res/version.rc` mismatch | Regenerate with `tools/gen_profile_cpp.py`; do not hand-edit the generated profile. |
 | Module does not load | Check `emu.ini` `load_module` / `module_dll`, confirm `Module.dll` exists next to the DLL or in `modules/`, and inspect `boot.log` / `detlog.jsonl` when diagnostics are enabled. |
-| Module logs are missing | Module logging is controlled by the module's `%APPDATA%\Orion\logs.on` gate, not by the emulator. |
+| Module logs are missing | Module logging is controlled by the module's `%APPDATA%\Pollery\logs.on` gate, not by the emulator. |
 | Hidden files/registry keys are missing | Expected while `stealth = true`; disable stealth or use internal diagnostic controls/ABI status. |
 | Status file or debug log is not created | `stealth = true` suppresses disk diagnostics; enable `debug_console` or disable stealth for file diagnostics. |
 | Fingerprint changes between launches | Keep `rotate_hwid = false`; inspect/pin `hwid_seed` or `ProfileSeed`. |
